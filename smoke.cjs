@@ -1,0 +1,35 @@
+const assert = require('node:assert/strict')
+const url = 'http://127.0.0.1:3000/api/chat'
+async function test() {
+  const session = await fetch(url)
+  assert.equal(session.status, 200)
+  const state = await session.json()
+  assert.ok(!state.cloud && !state.enabled && !state.liveJobs, 'Run only in local demo mode')
+  const headers = { cookie: session.headers.get('set-cookie').split(';')[0] }
+  const thread = crypto.randomUUID()
+  async function send(question, id = crypto.randomUUID(), rating = '') {
+    const body = new FormData()
+    for (const [k,v] of Object.entries({thread, id, question, rating, action: rating ? 'rate' : 'chat'})) body.set(k,v)
+    const r = await fetch(url, {method:'POST', body, headers})
+    return r.json()
+  }
+  const first = await send('What programs does Alumnx offer?')
+  assert.ok(first.reply.sources.length)
+  assert.match((await send('AI FDE Accelerator')).reply.text, /six weeks/i)
+  assert.match((await send('When are the live classes?')).reply.text, /IST/)
+  assert.match((await send('Do you offer scholarships?')).reply.text, /verify/)
+  const search = await send('Find AI engineer jobs')
+  assert.ok(search.reply.sample)
+  assert.ok(search.reply.jobs.length)
+  assert.ok(!search.reply.jobs.some(job => job.title === 'Backend Engineer'))
+  await send('', first.id, 'Happy')
+  await send('Duplicate', first.id)
+  const saved = await (await fetch(url,{headers})).json()
+  assert.equal(saved.turns.length,5)
+  assert.equal(saved.turns[0].rating,'Happy')
+  assert.equal((await (await fetch(url)).json()).turns.length,0)
+  assert.equal((await fetch(url+'?admin=1',{headers})).status,403)
+  assert.equal((await fetch(new URL('/api/cron',url))).status,403)
+  console.log('Local chat, sources, jobs, feedback, deduplication and access checks passed.')
+}
+test().catch(error => {console.error(error);process.exitCode=1})
