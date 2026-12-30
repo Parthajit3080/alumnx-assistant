@@ -1,5 +1,9 @@
 # Alumnx Assistant
 
+[Open the app](https://alumnx-assistant-parthajit.vercel.app) · [Watch the captioned walkthrough](https://alumnx-assistant-parthajit.vercel.app/walkthrough.mp4)
+
+No test login is required. This evaluation app is for adults. Use synthetic or anonymized data only. Unpaid Gemini API inputs may be used by Google to improve products. The walkthrough uses illustrated examples and labeled sample listings.
+
 Run the app with Node.js 24 and npm from this folder.
 
 ```sh
@@ -25,7 +29,9 @@ Use .env.example as a template for a private .env.local or server environment. R
 2. Set GEMINI_API_KEY for routing, answer generation, résumé analysis and delayed feedback inference. When overriding GEMINI_MODEL, configure INPUT_PER_MILLION, CACHED_PER_MILLION and OUTPUT_PER_MILLION in USD. Verify provider pricing before relying on estimates.
 3. Set ALUMNX_MCP_URL to the personal Alumnx Jobs endpoint. Treat it as a secret. Live mode may transmit questions, résumé content or extracted details to providers. Use synthetic data for validation.
 4. Configure a random CRON_SECRET. The active chat checks for pending sentiment every minute. Unrated answers are eligible after five minutes. A daily Vercel job at 04:00 UTC also checks up to five pending items at /api/cron. Explicit ratings take precedence over inferred feedback.
-5. Deploy the assistant directory as a Next.js project using Node 24. Configure Supabase before deploying. Confirm that sample results are disabled, sources open, usage is recorded and a second account cannot read the first account’s history.
+5. Deploy the repository root as a Next.js project using Node 24. Confirm that sample results are disabled, sources open, usage is recorded and a second account cannot read the first account’s history.
+
+For a Vercel deployment without Supabase, set GUEST_HISTORY_SECRET to a private random 32-byte key encoded as hex. Guest mode stores up to 15 recent encrypted replies (250 KB total) in the current browser, bound to a private session cookie. It uses the bundled section search, personal analytics and active-tab sentiment checks. No administrator view or cross-device sync is available. Clearing browser data or rotating the secret removes access. Configuring Supabase switches to database-backed sessions without importing browser-only history.
 
 ## Code map
 

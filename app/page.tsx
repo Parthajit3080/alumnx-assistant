@@ -4,7 +4,7 @@ import {Plus,Search,MessageSquare,ChartColumn,BookOpen,Paperclip,ArrowUp,ArrowUp
 import {type Turn,type Rating,ratings,knowledgeURL} from '../lib/types'
 import {Analytics,UsageReport} from './analytics'
 
-type Session={turns:Turn[];admin:boolean;cloud:boolean;enabled:boolean;liveJobs:boolean;account:string}
+type Session={turns:Turn[];admin:boolean;cloud:boolean;enabled:boolean;liveJobs:boolean;account:string;browserHistory:boolean}
 const prompts=[
  {Icon:GraduationCap,title:'Explore programs',message:'What programs does Alumnx offer?'},
  {Icon:BriefcaseBusiness,title:'Find jobs',message:'Find AI engineer jobs'},
@@ -20,10 +20,34 @@ function Pattern(){
   return <Icon key={i} size={16+i*31%23} strokeWidth={1.35} style={{transform:'translate('+(i*13%35-17)+'px,'+(i*53%37-18)+'px) rotate('+(i*17%70-35)+'deg)'}}/>
  })}</div>
 }
-async function request(form?:FormData,admin=false){
+let useBrowserHistory=false
+type Envelope={id:string;token:string}
+const historyKey='alumnx-encrypted-turns'
+function stored():Envelope[]{
+ try {return JSON.parse(localStorage.getItem(historyKey)||'[]')}catch{return []}
+}
+async function request(form?:FormData,admin=false):Promise<any>{
+ if(form&&useBrowserHistory)form.set('history',JSON.stringify(stored().map(item=>item.token)))
  const res=await fetch('/api/chat'+(admin?'?admin=1':''),form?{method:'POST',body:form}:{cache:'no-store'})
  const body=await res.json().catch(()=>null)
+ if(res.status===410&&useBrowserHistory){
+   localStorage.removeItem(historyKey)
+   if(form?.get('action')==='sync')return {turns:[]}
+ }
  if(!res.ok||!body)throw Error(body?.error||'Couldn’t reach the assistant. Please try again.')
+ if(!form){
+   useBrowserHistory=body.browserHistory
+   if(useBrowserHistory&&stored().length)body.turns=(await request(action('sync'))).turns
+ }
+ if(body.update){
+   const items=stored()
+   const index=items.findIndex(item=>item.id===body.update.id)
+   if(index<0)items.push(body.update)
+   else if(form?.get('action')!=='sync'||JSON.parse(String(form.get('history'))).includes(items[index].token))items[index]=body.update
+   while(items.length>15||JSON.stringify(items).length>250000)items.shift()
+   localStorage.setItem(historyKey,JSON.stringify(items))
+   delete body.update
+ }
  return body
 }
 function action(name:string,fields:Record<string,string>={}){
@@ -93,7 +117,7 @@ export default function Page(){
  useEffect(()=>{
    if(!session?.enabled)return
    const timer=setInterval(async()=>{if(!busy&&document.visibilityState==='visible'){
-    try{setSession(await request());if(reports) setReports((await request(undefined,session.admin)).turns)}catch{}
+    try{const data=await request();setSession(data);if(reports) setReports(session.admin?(await request(undefined,true)).turns:data.turns)}catch{}
    }},60000)
    return ()=>clearInterval(timer)
  },[session?.enabled,session?.admin,busy,reports])
@@ -110,7 +134,7 @@ export default function Page(){
    setError('');setBusy(true);setText(q)
    try{
     const t:Turn=await request(data)
-    setSession(s=>s&&({...s,turns:[...s.turns,t]}))
+    setSession(s=>s&&({...s,turns:s.browserHistory?[...s.turns,t].slice(-15):[...s.turns,t]}))
     setText('');setFile(undefined)
     if(area.current)area.current.style.height='auto'
    }catch(e){setError((e as Error).message)}
@@ -155,7 +179,7 @@ export default function Page(){
      <a href={knowledgeURL} target="_blank" rel="noreferrer"><BookOpen/>Knowledge Base<ArrowUpRight size={15}/></a>
      <a href="/walkthrough.mp4" target="_blank" rel="noreferrer"><Compass/>Watch walkthrough<ArrowUpRight size={15}/></a>
    </div>
-   <button className="account" onClick={()=>setDialog(session?.cloud?'login':'status')}><span className="initial">{(session?.account||'G')[0].toUpperCase()}</span><span>{session?.account||'Guest'}<small>{session?.cloud?session.account?'Signed in':'Sign in':'Local workspace'}</small></span>{session?.cloud?(session.account?<LogOut size={17}/>:<LogIn size={17}/>):<Info size={17}/>}</button>
+   <button className="account" onClick={()=>setDialog(session?.cloud?'login':'status')}><span className="initial">{(session?.account||'G')[0].toUpperCase()}</span><span>{session?.account||'Guest'}<small>{session?.cloud?session.account?'Signed in':'Sign in':session?.browserHistory?'On this browser':'Local workspace'}</small></span>{session?.cloud?(session.account?<LogOut size={17}/>:<LogIn size={17}/>):<Info size={17}/>}</button>
   </aside>
   {reports?<Analytics turns={reports} back={()=>setReports(undefined)} refresh={analytics} admin={!!session?.admin}/>:<section className="chat">
     <header><button className="toggle" aria-label="Toggle sidebar" onClick={()=>matchMedia('(max-width: 780px)').matches?setMobile(true):setHidden(!hidden)}><PanelLeft size={21}/></button><Avatar/>
@@ -189,7 +213,7 @@ export default function Page(){
   {dialog&&<div className="overlay" onClick={()=>setDialog(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>
    <button className="close" onClick={()=>setDialog(null)} aria-label="Close"><X/></button>
    {dialog==='usage'?<><h2>{usageTurn?'Query':'Conversation'} usage</h2><UsageReport turns={usageTurn?[usageTurn]:current}/></>:dialog==='status'?<><h2>Assistant connections</h2>
-   <p>Knowledge Base · Indexed</p><p>Gemini · {session?.enabled?'Configured':'Local retrieval only'}</p><p>Alumnx Jobs · {session?.liveJobs?'MCP configured':'Sample listings only'}</p><p>History · {session?.cloud?'Supabase':'Local database'}</p></>:<form onSubmit={auth}><h2>{session?.account?'Account':'Sign in'}</h2>
+   <p>Knowledge Base · Indexed</p><p>Gemini · {session?.enabled?'Configured':'Local retrieval only'}</p><p>Alumnx Jobs · {session?.liveJobs?'MCP configured':'Sample listings only'}</p><p>History · {session?.cloud?'Supabase':session?.browserHistory?'Up to 15 recent replies in this browser':'Local database'}</p></>:<form onSubmit={auth}><h2>{session?.account?'Account':'Sign in'}</h2>
    {!session?.account&&<><input required type="email" placeholder="Email" name="email"/><input required type="password" name="password" placeholder="Password"/></>}
    {error&&<p>{error}</p>}<button className="new">{session?.account?'Sign out':'Sign in'}</button></form>}
   </div></div>}

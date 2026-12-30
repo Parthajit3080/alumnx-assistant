@@ -10,6 +10,7 @@ const url=process.env.SUPABASE_URL
 const service=process.env.SUPABASE_SERVICE_ROLE_KEY
 const options={auth:{persistSession:false,autoRefreshToken:false}}
 export const cloud=url && service ? createClient(url,service,options) : null
+export const browserHistory=Boolean(!url && !service && process.env.VERCEL && process.env.GUEST_HISTORY_SECRET)
 let local:DatabaseSync
 function db(){
   if(!local){
@@ -28,7 +29,7 @@ const cookieOpts={httpOnly:true,sameSite:'lax' as const,secure:!!process.env.VER
 export async function session(credentials?:{email:string,password:string}){
   const jar=await cookies()
   if(!cloud){
-    if(process.env.VERCEL || url || service) throw Error('Incomplete database configuration')
+    if((process.env.VERCEL && !browserHistory) || url || service) throw Error('Incomplete database configuration')
     let token=jar.get('local-session')?.value
     if(!token){
       token=randomBytes(32).toString('hex')
