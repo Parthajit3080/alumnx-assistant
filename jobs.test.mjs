@@ -69,8 +69,8 @@ test('résumé response preserves skill evidence, experience and company',async 
   const [first,second]=result.jobs
   assert.equal(first.company,'Orison InfoSystem')
   assert.deepEqual(first.matches,['Python','Machine Learning','RAG'])
-  assert.deepEqual(first.gaps,['LLM'])
-  assert.equal(first.score,84.38)
+  assert.deepEqual(first.gaps,['LLM APIs','Vector Databases'])
+  assert.equal(first.score,75)
   assert.equal(second.location,'Hyderabad, India | India')
 })
 
@@ -79,7 +79,14 @@ test('duplicate keyword hits add remote mode without losing résumé match evide
   const result=await jobs('AI Engineer',profile,['remote'],[])
   assert.equal(result.jobs.length,1)
   assert.equal(result.jobs[0].company,'Orison InfoSystem')
-  assert.equal(result.jobs[0].score,84.38)
+  assert.equal(result.jobs[0].score,75)
+})
+
+test('a matching experience minimum alone cannot give an unsupported 100% fit',async t=>{
+  stub(t,textResponse('1. **AI Engineer**\n  Experience: 2+ yrs\n  Apply: https://alumnx.com/jobs/abc'))
+  const result=await jobs('AI Engineer',profile,[],[])
+  assert.equal(result.jobs[0].title,'AI Engineer')
+  assert.equal(result.jobs.find(j=>j.url.endsWith('/abc')).score,undefined)
 })
 
 test('structured results reject credential-bearing links and preserve valid ones',async t=>{

@@ -109,10 +109,11 @@ function resumeText(p:Profile){
 }
 function rank(job:Listing,p?:Profile,preferences:string[]=[]):Job{
   const body=job.title+' '+job.description
-  const required=skillsOf(job.description)
-  for(const skill of p?.skills||[]){
-    if(hasSkill(job.description,skill)&&!required.some(k=>k.toLowerCase()===skill.toLowerCase()))required.push(skill)
-  }
+  // Prefer the portal's explicit skill list, including skills outside our local dictionary.
+  const listed=job.description.match(/\bSkills:\s*([^|\n]+)/i)?.[1].split(/[,;]/)
+    .map(s=>s.trim()).filter(s=>s.length>0&&s.length<80&&!/^(n\/a|none|not specified)$/i.test(s))||[]
+  const terms=listed.length?listed:[...skillsOf(job.description),...(p?.skills||[]).filter(s=>hasSkill(job.description,s))]
+  const required=[...new Map(terms.map(s=>[s.toLowerCase(),p?.skills.find(k=>k.toLowerCase()===s.toLowerCase())||s])).values()]
   const matches=required.filter(s=>p?.skills.some(k=>k.toLowerCase()===s.toLowerCase()))
   const gaps=p?required.filter(s=>!matches.includes(s)):[]
   const years=body.match(/(\d+)(?:\s*[-–]\s*\d+)?\+?\s*(?:years?|yrs?)/i)
@@ -132,7 +133,8 @@ function rank(job:Listing,p?:Profile,preferences:string[]=[]):Job{
     if(hits.length)reasons.push('Prefers '+hits.join(', '))
   }
   const weight=factors.reduce((sum,[w])=>sum+w,0)
-  const score=weight?Math.round(10000*factors.reduce((sum,[w,v])=>sum+w*v,0)/weight)/100:undefined
+  const score=weight&&required.length?Math.round(10000*factors.reduce((sum,[w,v])=>sum+w*v,0)/weight)/100:undefined
+  if(p&&!required.length)reasons.push('No skill requirements listed to score')
   return {title:job.title,company:job.company,location:job.location,url:job.url,matches,gaps,score,reason:reasons.join(' · ')}
 }
 export async function jobs(role:string,p:Profile|undefined,filters:string[],preferences:string[]):Promise<Reply>{
@@ -154,7 +156,13 @@ export async function jobs(role:string,p:Profile|undefined,filters:string[],pref
   const list=unique.filter(j=>filters.every(f=>hasSkill(j.location+' '+j.description+' '+j.title,f)))
     .sort((a,b)=>relevance(b)-relevance(a)).map(j=>rank(j,p,preferences))
     .filter(j=>liveJobs||!p||j.matches.length)
-    .sort((a,b)=>(b.score??-1)-(a.score??-1)).slice(0,5)
+    .sort((a,b)=>{
+      if(p&&role){
+        const targeted=(j:Job)=>Number(j.matches.length>0&&words.every(w=>hasSkill(j.title,w)))
+        if(targeted(a)!==targeted(b))return targeted(b)-targeted(a)
+      }
+      return (b.score??-1)-(a.score??-1)
+    }).slice(0,5)
   const warning=liveJobs&&successful.length<tasks.length?'One search failed, so these results are partial. ':''
   return {...base,jobs:list,text:intro+warning+(list.length?'Here are the closest matches'+(role?' for '+role:'')+'.':'I couldn’t find a match. Try a broader role or relax a location filter.')}
 }

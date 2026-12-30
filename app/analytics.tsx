@@ -56,7 +56,7 @@ export function Analytics({turns,back,refresh,admin}:{turns:Turn[];back:()=>void
    {threads.map(id=>{
     const rows=filtered.filter(t=>t.thread===id)
     const usage=totals(rows.flatMap(allUsage))
-    return <section key={id} className="threadReport"><button onClick={()=>setSelected(selected===id?'':id)} aria-expanded={selected===id}><span>{rows[0].question||'Résumé review'}</span><small>{rows.length} queries · {usage.input+usage.output} tokens · {cost(usage.cost)}</small><ChevronDown size={16}/></button>
+    return <section key={id} className="threadReport"><button onClick={()=>setSelected(selected===id?'':id)} aria-expanded={selected===id}><span>{rows[0].question||'Résumé review'}</span><small>{rows.length} {rows.length===1?'query':'queries'} · {usage.input+usage.output} tokens · {cost(usage.cost)}</small><ChevronDown size={16}/></button>
     {selected===id&&rows.map(t=><div key={t.id} className="detail"><b>{t.question||'Résumé upload'}</b><p>{t.reply.category} · {t.rating?'Human — '+t.rating:t.inferred?'AI evaluated — '+t.inferred:'Feedback pending'} · {new Date(t.created).toLocaleString()}</p><UsageReport turns={[t]}/></div>)}</section>
    })}
    </article>
