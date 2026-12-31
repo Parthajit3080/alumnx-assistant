@@ -31,36 +31,36 @@ function db(){
 const cookieOpts={httpOnly:true,sameSite:'lax' as const,secure:!!process.env.VERCEL,path:'/',maxAge:60*60*24*60}
 export async function session(credentials?:{email:string,password:string}){
   const jar=await cookies()
-  if(!cloud){
-    if((process.env.VERCEL && !browserHistory) || (!searchOnly && (url || service))) throw Error('Incomplete database configuration')
+  const refresh=jar.get('ax-refresh')?.value
+  if(!cloud || (!credentials&&!refresh)){
+    if(!cloud&&((process.env.VERCEL && !browserHistory) || (!searchOnly && (url || service)))) throw Error('Incomplete database configuration')
     let token=jar.get('local-session')?.value
     if(!token){
       token=randomBytes(32).toString('hex')
       jar.set('local-session',token,cookieOpts)
     }
-    return {owner:createHash('sha256').update(token).digest('hex'),admin:false,account:''}
+    return {owner:createHash('sha256').update(token).digest('hex'),admin:false,account:'',browserHistory:!!cloud||browserHistory}
   }
   const auth=createClient(url!,process.env.SUPABASE_PUBLISHABLE_KEY!,options).auth
   const access=jar.get('ax-access')?.value
-  const refresh=jar.get('ax-refresh')?.value
   if(access && refresh && !credentials){
     const {data,error}=await auth.getUser(access)
     if(data.user) return identity(data.user)
     if(error && error.status && error.status>=500) throw error
   }
   const {data,error}=credentials ? await auth.signInWithPassword(credentials)
-    : refresh ? await auth.refreshSession({refresh_token:refresh}) : await auth.signInAnonymously()
+    : await auth.refreshSession({refresh_token:refresh!})
   if(error || !data.session) throw Error('Session unavailable')
   jar.set('ax-access',data.session.access_token,cookieOpts)
   jar.set('ax-refresh',data.session.refresh_token,cookieOpts)
   return identity(data.session.user)
 }
 function identity(user:{id:string;email?:string;email_confirmed_at?:string}){
-  return {owner:user.id,admin:!!user.email_confirmed_at && !!user.email && user.email===process.env.ADMIN_EMAIL,account:user.email||''}
+  return {owner:user.id,admin:!!user.email_confirmed_at && !!user.email && user.email===process.env.ADMIN_EMAIL,account:user.email||'',browserHistory:false}
 }
 export async function logout(){
   const jar=await cookies()
-  for(const name of ['ax-access','ax-refresh','local-session']) jar.delete(name)
+  for(const name of ['ax-access','ax-refresh']) jar.delete(name)
 }
 type Row={id:string;thread:string;owner:string;created:number;payload:Turn|null;rating?:Rating;inferred?:Rating;inference_usage?:Usage[]}
 export async function history(owner?:string, thread?:string, due=false):Promise<Turn[]>{

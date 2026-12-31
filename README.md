@@ -27,15 +27,15 @@ Ask “What programs does Alumnx offer?”, select the Accelerator and ask “Wh
 
 Use .env.example as a template for a private .env.local or server environment. Restart after changes. Never commit credentials, personal MCP links or local database files.
 
-1. Apply supabase.sql to a dedicated Supabase project. Enable anonymous sign-ins and email authentication. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SERVICE_ROLE_KEY together. Set ADMIN_EMAIL to the confirmed account allowed to view aggregate analytics.
+1. Apply supabase.sql to a dedicated Supabase project. Keep anonymous sign-ins disabled. Enable email authentication for existing users. Set GUEST_HISTORY_SECRET to 32 random bytes encoded as hex. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SERVICE_ROLE_KEY together. Set ADMIN_EMAIL to the confirmed account allowed to view aggregate analytics.
 2. Set GEMINI_API_KEY for routing, answer generation, résumé analysis and delayed feedback inference. When overriding GEMINI_MODEL, configure INPUT_PER_MILLION, CACHED_PER_MILLION and OUTPUT_PER_MILLION in USD. Verify provider pricing before relying on estimates.
 3. Set ALUMNX_MCP_URL to the personal Alumnx Jobs endpoint. Treat it as a secret. Live mode may transmit questions, résumé content or extracted details to providers. Use synthetic data for validation.
 4. Configure a random CRON_SECRET. The active chat checks for pending sentiment every minute. Unrated answers are eligible after five minutes. A daily Vercel job at 04:00 UTC also checks up to five pending items at /api/cron. Explicit ratings take precedence over inferred feedback.
 5. Deploy the repository root as a Next.js project using Node 24. Confirm that sample results are disabled, sources open, usage is recorded and a second account cannot read the first account’s history.
 
-For a Vercel deployment without Supabase, set GUEST_HISTORY_SECRET to a private random 32-byte key encoded as hex. Guest mode stores up to 15 recent encrypted replies (250 KB total) in the current browser, bound to a private session cookie. It uses the bundled section search, personal analytics and active-tab sentiment checks. No administrator view or cross-device sync is available. Clearing browser data or rotating the secret removes access. Configuring Supabase switches to database-backed sessions without importing browser-only history.
+For a Vercel deployment without Supabase, set GUEST_HISTORY_SECRET to a private random 32-byte key encoded as hex. Guest mode stores up to 15 recent encrypted replies (250 KB total) in the current browser, bound to a private session cookie. It uses the bundled section search, personal analytics and active-tab sentiment checks. No administrator view or cross-device sync is available. Clearing browser data or rotating the secret removes access. With Supabase enabled, signed-in users have database-backed history. Guest history stays in the browser.
 
-For a staged rollout, set `SUPABASE_SEARCH_ONLY=true` together with the Supabase keys and the guest history secret. This activates PostgreSQL knowledge search while keeping chat history in the browser. Disable this flag and redeploy after anonymous sign-in is approved and enabled.
+For a staged rollout, set `SUPABASE_SEARCH_ONLY=true` together with the Supabase keys and the guest history secret. This activates PostgreSQL knowledge search while keeping chat history in the browser. Disable this flag and redeploy to enable account sign-in while keeping guests browser-only.
 
 ## Code map
 
@@ -67,3 +67,4 @@ The server dispatches only `search_jobs_by_keyword` for a role or skill and `sea
 | Optional later sentiment evaluation | 600 | 20 | $0.00018 |
 
 These are planning estimates. Longer histories, attachments and generated thinking tokens change the totals.
+

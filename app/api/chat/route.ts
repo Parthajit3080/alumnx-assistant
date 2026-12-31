@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse,after} from 'next/server'
 import {z} from 'zod'
-import {browserHistory,cloud,history,session,reserve,save,rate,logout} from '../../../lib/store'
+import {cloud,history,session,reserve,save,rate,logout} from '../../../lib/store'
 import {decodeHistory,encodeTurn} from '../../../lib/guest'
 import {respond} from '../../../lib/agent'
 import {enabled,evaluateDue,estimateSentiment} from '../../../lib/model'
@@ -13,6 +13,7 @@ function failure(message:string,status=400){return NextResponse.json({error:mess
 export async function GET(req:NextRequest){
   try{
     const user=await session()
+    const browserHistory=user.browserHistory
     const admin=req.nextUrl.searchParams.has('admin')
     if(admin&&!user.admin)return failure('Administrator access required.',403)
     const turns=browserHistory?[]:await history(admin?undefined:user.owner)
@@ -34,7 +35,7 @@ export async function POST(req:NextRequest){
       catch{return failure('Check your email and password.',401)}
       return NextResponse.json({ok:true})
     }
-    const {owner}=await session()
+    const {owner,browserHistory}=await session()
     let guest:Turn[]=[]
     if(browserHistory){
       try{guest=decodeHistory(String(form.get('history')||''),owner)}

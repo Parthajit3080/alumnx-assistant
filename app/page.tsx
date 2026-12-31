@@ -214,7 +214,7 @@ export default function Page(){
    <button className="close" onClick={()=>setDialog(null)} aria-label="Close"><X/></button>
    {dialog==='usage'?<><h2>{usageTurn?'Query':'Conversation'} usage</h2><UsageReport turns={usageTurn?[usageTurn]:current}/></>:dialog==='status'?<><h2>Assistant connections</h2>
    <p>Knowledge Base · Indexed</p><p>Gemini · {session?.enabled?'Configured':'Local retrieval only'}</p><p>Alumnx Jobs · {session?.liveJobs?'MCP configured':'Sample listings only'}</p><p>History · {session?.cloud?'Supabase':session?.browserHistory?'Up to 15 recent replies in this browser':'Local database'}</p></>:<form onSubmit={auth}><h2>{session?.account?'Account':'Sign in'}</h2>
-   {!session?.account&&<><input required type="email" placeholder="Email" name="email"/><input required type="password" name="password" placeholder="Password"/></>}
+   {!session?.account&&<><p>Guest chats stay in this browser. Sign in with an existing account to access your saved cloud conversations.</p><input required type="email" placeholder="Email" name="email"/><input required type="password" name="password" placeholder="Password"/></>}
    {error&&<p>{error}</p>}<button className="new">{session?.account?'Sign out':'Sign in'}</button></form>}
   </div></div>}
  </main>
