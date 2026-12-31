@@ -2,7 +2,7 @@
 
 [Open the app](https://alumnx-assistant-parthajit.vercel.app) · [Watch the narrated and captioned walkthrough](https://alumnx-assistant-parthajit.vercel.app/walkthrough.mp4)
 
-No test login is required. This evaluation app is for adults. Use synthetic or anonymized data only. Unpaid Gemini API inputs may be used by Google to improve products. The walkthrough uses illustrated examples and labeled sample listings.
+No test login is required. This evaluation app is for adults. Use synthetic data only. Alumnx organizers log model requests and replies. Keep personal and confidential information out of messages and documents. The walkthrough uses illustrated examples and labeled sample listings.
 
 Run the app with Node.js 24 and npm from this folder.
 
@@ -28,7 +28,7 @@ Ask “What programs does Alumnx offer?”, select the Accelerator and ask “Wh
 Use .env.example as a template for a private .env.local or server environment. Restart after changes. Never commit credentials, personal MCP links or local database files.
 
 1. Apply supabase.sql to a dedicated Supabase project. Keep anonymous sign-ins disabled. Enable email authentication for existing users. Set GUEST_HISTORY_SECRET to 32 random bytes encoded as hex. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SERVICE_ROLE_KEY together. Set ADMIN_EMAIL to the confirmed account allowed to view aggregate analytics.
-2. Set GEMINI_API_KEY for routing, answer generation, résumé analysis and delayed feedback inference. When overriding GEMINI_MODEL, configure INPUT_PER_MILLION, CACHED_PER_MILLION and OUTPUT_PER_MILLION in USD. Verify provider pricing before relying on estimates.
+2. Set GEMINI_FDE_TALENT_HUNT_KEY in the ignored .env.local file and as a sensitive production variable. The Google SDK uses the [Alumnx gateway](https://github.com/alumnx-ai-labs/fde-talent-hunt-key-instructions) at https://fde-talent-hunt-geminikeys.onrender.com for all four stages. Only text goes to the model. No direct Google key is used. When overriding GEMINI_MODEL, configure INPUT_PER_MILLION, CACHED_PER_MILLION and OUTPUT_PER_MILLION in USD.
 3. Set ALUMNX_MCP_URL to the personal Alumnx Jobs endpoint. Treat it as a secret. Live mode may transmit questions, résumé content or extracted details to providers. Use synthetic data for validation.
 4. Configure a random CRON_SECRET. The active chat checks for pending sentiment every minute. Unrated answers are eligible after five minutes. A daily Vercel job at 04:00 UTC also checks up to five pending items at /api/cron. Explicit ratings take precedence over inferred feedback.
 5. Deploy the repository root as a Next.js project using Node 24. Confirm that sample results are disabled, sources open, usage is recorded and a second account cannot read the first account’s history.
@@ -57,7 +57,9 @@ The server dispatches only `search_jobs_by_keyword` for a role or skill and `sea
 
 ### Cost example
 
-[Google’s standard text rates](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) are $0.25 per million uncached input tokens, $0.025 per million cached input tokens and $1.50 per million output tokens including thinking. The dashboard estimates equivalent API cost using provider usage metadata. Actual billing depends on the account and free quota.
+[Google’s standard text rates](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite) are $0.25 per million uncached input tokens, $0.025 per million cached input tokens and $1.50 per million output tokens including thinking. The dashboard estimates equivalent API cost using provider usage metadata.
+
+On Node 24, run `node --env-file=.env.local gateway-check.mjs --usage` to read the organizer's balance privately. Omit `--usage` to run a synthetic smoke test that consumes credit. The gateway enforces a shared $0.55 monthly allowance and 30 requests per minute. Each server instance also limits calls locally, caps replies at 4,096 tokens and reserves space below the 200 KB request limit. One chat may require several calls. Local retrieval remains available when model calls fail. Older conversations remain visible but pre-gateway messages are excluded from model context and automatic feedback analysis.
 
 | Example stage | Input | Output | Estimated USD, no cache |
 | --- | ---: | ---: | ---: |

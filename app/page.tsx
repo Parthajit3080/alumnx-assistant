@@ -207,7 +207,7 @@ export default function Page(){
       <textarea rows={1} ref={area} disabled={busy} placeholder="Message Alumnx Assistant…" aria-label="Message" value={busy?'':text} maxLength={3000} onChange={e=>{setText(e.target.value);e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'}} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send()}}}/>
       <button className="send" aria-label="Send message" disabled={busy||!ready||(!text.trim()&&!file)} onClick={()=>send()}><ArrowUp size={22}/></button></div>
      </div>
-     <small>{file?'Use an anonymized résumé. Gemini processes filtered text and Alumnx Jobs receives extracted skills.':session?.enabled?'18+ · Gemini may use inputs for improvement. Keep personal and confidential data out of chat.':'Alumnx Assistant can make mistakes. Verify important details.'}</small>
+     <small>{file?'Use a synthetic résumé only. Organizers can see filtered text and replies. Alumnx Jobs receives extracted skills.':session?.enabled?'18+ · Alumnx organizers log requests and replies. Do not share personal or confidential information.':'Alumnx Assistant can make mistakes. Verify important details.'}</small>
     </div></div>
   </section>}
   {dialog&&<div className="overlay" onClick={()=>setDialog(null)}><div className="modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}>

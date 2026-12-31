@@ -13,6 +13,7 @@ export type Reply = {
   sample?:boolean; local?:boolean; skills?:string[]; retry?:boolean; role?:string; filters?:string[]
 }
 export type Turn = {
+  gateway?:boolean
   id:string; thread:string; created:number; question:string; file?:string
   reply:Reply; usage:Usage[]; rating?:Rating; inferred?:Rating; inferenceUsage?:Usage[]
 }

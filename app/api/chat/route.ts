@@ -41,7 +41,7 @@ export async function POST(req:NextRequest){
       try{guest=decodeHistory(String(form.get('history')||''),owner)}
       catch{return failure('Guest history expired. Start a new session.',410)}
       if(action==='sync'){
-        const due=guest.find(t=>enabled&&!t.rating&&!t.inferred&&t.created<Date.now()-300000&&(t.inferenceUsage?.length||0)<3)
+        const due=guest.find(t=>enabled&&t.gateway&&!t.rating&&!t.inferred&&t.created<Date.now()-300000&&(t.inferenceUsage?.length||0)<3)
         if(due)Object.assign(due,await estimateSentiment(due,guest.filter(t=>t.thread===due.thread)))
         return NextResponse.json({turns:guest,update:due&&{id:due.id,token:encodeTurn(due,owner)}})
       }
@@ -75,9 +75,9 @@ export async function POST(req:NextRequest){
     }
     const usage:Usage[]=[]
     let reply
-    try{reply=await respond(question,attachment,turns,usage)}
+    try{reply=await respond(question,attachment,enabled?turns.filter(t=>t.gateway):turns,usage)}
     catch{reply={category:'Other',text:'I couldn’t complete that request. Please try again.',retry:true}}
-    const turn:Turn={id,thread,created,question,file:attachment?'Résumé.'+attachment.name.split('.').pop()?.slice(0,5):undefined,reply,usage}
+    const turn:Turn={id,thread,created,question,gateway:enabled,file:attachment?'Résumé.'+attachment.name.split('.').pop()?.slice(0,5):undefined,reply,usage}
     if(browserHistory)return NextResponse.json({...turn,update:{id,token:encodeTurn(turn,owner)}})
     await save(owner,turn)
     return NextResponse.json(turn)
