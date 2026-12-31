@@ -1,6 +1,6 @@
 # Alumnx Assistant
 
-[Open the app](https://alumnx-assistant-parthajit.vercel.app) · [Watch the captioned walkthrough](https://alumnx-assistant-parthajit.vercel.app/walkthrough.mp4)
+[Open the app](https://alumnx-assistant-parthajit.vercel.app) · [Watch the narrated and captioned walkthrough](https://alumnx-assistant-parthajit.vercel.app/walkthrough.mp4)
 
 No test login is required. This evaluation app is for adults. Use synthetic or anonymized data only. Unpaid Gemini API inputs may be used by Google to improve products. The walkthrough uses illustrated examples and labeled sample listings.
 
