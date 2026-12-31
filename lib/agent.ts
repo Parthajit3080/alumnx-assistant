@@ -107,7 +107,12 @@ export async function respond(question:string,file:File|null,history:Turn[],usag
   const q=question.trim()
   if(!file&&/^(hello|hi|hey|help|hey there|thanks|thank you)[. !]*$/i.test(q))return {text:'Hi! I can compare Alumnx programs, answer cohort questions or help you find jobs. What would you like to explore?',category:'Conversation',topic}
   const context=history.slice(-5).map(t=>[t.question,t.reply.text.slice(0,500)])
-  const route=await generate(usage,'Routing',routeInstruction,{context,question:q,attachment:!!file},routing)
+  const lastQuestion=history.at(-1)?.question||''
+  const scheduleFollowup=prev?.category==='Programs'&&/accelerator/i.test(lastQuestion)
+    &&!/mentorship/i.test(lastQuestion)&&/^(?:when|what time) (?:are|do) (?:the )?live (?:classes|sessions)(?: start)?[?.!]*$/i.test(q)
+  const resolved=scheduleFollowup?'When are the AI FDE Accelerator live classes?':q
+  const route=await generate(usage,'Routing',routeInstruction,{context,question:resolved,attachment:!!file},routing)
+  if(scheduleFollowup&&route){route.intent='knowledge';route.query=resolved}
   const lastList=history.findLast(t=>t.reply.jobs?.length)?.reply
   const ordinal=q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i)
   if(!file&&lastList&&(route?.intent==='previous'||(ordinal&&prev?.jobs?.length))){
