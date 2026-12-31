@@ -23,6 +23,7 @@ create table if not exists public.kb (
 create index if not exists kb_search on public.kb using gin(terms);
 alter table public.kb enable row level security;
 revoke all on public.kb from anon, authenticated;
+grant select, insert, update on public.turns, public.kb to service_role;
 create or replace function public.lookup_kb(words text)
 returns table(id int) language sql stable set search_path=public as $$
  select kb.id from kb, websearch_to_tsquery('english',words) q

@@ -15,6 +15,8 @@ npm start -- --hostname 127.0.0.1 --port 3000
 
 Open http://127.0.0.1:3000. For development use npm run dev. Run node smoke.cjs in a second terminal with the production server in demo mode. This writes synthetic chat turns in an isolated session.
 
+Run `node check-cloud.mjs https://your-deployment.example` after enabling Supabase. This creates two test guest identities and one synthetic question with a rating. It verifies history, duplicate handling, isolation and admin access restrictions.
+
 ## Local demo
 
 No credentials are required. The app uses SQLite in .local, browser session cookies, a bundled Alumnx knowledge base, deterministic answers and labeled sample roles. The demo does not measure live model spend. Keep this mode on localhost.
