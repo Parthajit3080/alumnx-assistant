@@ -35,6 +35,8 @@ Use .env.example as a template for a private .env.local or server environment. R
 
 For a Vercel deployment without Supabase, set GUEST_HISTORY_SECRET to a private random 32-byte key encoded as hex. Guest mode stores up to 15 recent encrypted replies (250 KB total) in the current browser, bound to a private session cookie. It uses the bundled section search, personal analytics and active-tab sentiment checks. No administrator view or cross-device sync is available. Clearing browser data or rotating the secret removes access. Configuring Supabase switches to database-backed sessions without importing browser-only history.
 
+For a staged rollout, set `SUPABASE_SEARCH_ONLY=true` together with the Supabase keys and the guest history secret. This activates PostgreSQL knowledge search while keeping chat history in the browser. Disable this flag and redeploy after anonymous sign-in is approved and enabled.
+
 ## Code map
 
 - app/page.tsx contains the chat and analytics interface.
