@@ -110,9 +110,15 @@ export async function respond(question:string,file:File|null,history:Turn[],usag
   const lastQuestion=history.at(-1)?.question||''
   const scheduleFollowup=prev?.category==='Programs'&&/accelerator/i.test(lastQuestion)
     &&!/mentorship/i.test(lastQuestion)&&/^(?:when|what time) (?:are|do) (?:the )?live (?:classes|sessions)(?: start)?[?.!]*$/i.test(q)
-  const resolved=scheduleFollowup?'When are the AI FDE Accelerator live classes?':q
-  const route=await generate(usage,'Routing',routeInstruction,{context,question:resolved,attachment:!!file},routing)
-  if(scheduleFollowup&&route){route.intent='knowledge';route.query=resolved}
+  // Preserve the source's exact time range instead of asking a model to reformat it.
+  if(scheduleFollowup&&!file){
+    const schedule=knowledge.find(k=>k.title==='Accelerator schedule')
+    const time=schedule?.body.match(/^([^\n]+ IST)\nLive session with /m)?.[1]
+    if(schedule&&time)return {category:'Programs',topic:String(schedule.id),local:true,
+      text:'AI FDE Accelerator live classes: '+time+'.',
+      sources:[{section:schedule.section,title:schedule.title,excerpt:schedule.body}]}
+  }
+  const route=await generate(usage,'Routing',routeInstruction,{context,question:q,attachment:!!file},routing)
   const lastList=history.findLast(t=>t.reply.jobs?.length)?.reply
   const ordinal=q.match(/\b(first|second|third|fourth|fifth|[1-5])\b/i)
   if(!file&&lastList&&(route?.intent==='previous'||(ordinal&&prev?.jobs?.length))){

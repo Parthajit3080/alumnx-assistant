@@ -22,6 +22,10 @@ registerHooks({resolve(name,context,next){
 import knowledge from './lib/knowledge.json' with {type:'json'}
 const {respond}=await import('./lib/agent.ts')
 const {estimateSentiment,generate}=await import('./lib/model.ts')
+const followup=await respond('When are the live classes?',null,[{
+  question:'Tell me about the AI FDE Accelerator',reply:{category:'Programs',text:'AI FDE Accelerator'}
+}],[])
+assert.ok(followup.sources?.[0].excerpt.includes('9 to 10 PM IST') && followup.text.includes('9 to 10 PM IST'))
 const usage=[]
 const question='When are the AI FDE Accelerator live classes?'
 const reply=await respond(question,null,[],usage)
